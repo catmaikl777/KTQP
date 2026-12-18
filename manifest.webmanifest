@@ -1,0 +1,11 @@
+{
+  "name": "KOSATKA — The Quiet Paw",
+  "short_name": "KOSATKA",
+  "description": "Атмосферный 2D-платформер о чёрной кошке Косатке: 50 уровней, 5 миров.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#08080a",
+  "theme_color": "#0d0d0f",
+  "icons": []
+}

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>KOSATKA — The Quiet Paw</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0d0d0f">
+</head>
+<body>
+<div id="g-root">
+  <canvas id="game"></canvas>
+
+  <!-- Главное меню -->
+  <div class="screen" id="scr-menu">
+    <div class="menu-title">
+      <div class="menu-kicker">THE QUIET PAW</div>
+      <div class="menu-logo">KOSATKA</div>
+      <div class="menu-tagline">атмосферный платформер · 50 уровней · 5 миров</div>
+    </div>
+    <div class="menu-buttons">
+      <button class="btn primary" id="btn-play">играть</button>
+      <button class="btn" id="btn-worlds">выбор миров</button>
+      <button class="btn" id="btn-continue" style="display:none">продолжить</button>
+      <button class="btn" id="btn-collection" style="display:none">коллекция</button>
+      <button class="btn" id="btn-settings">настройки</button>
+    </div>
+    <div class="menu-credit">процедурная графика · коты тёмной ночи</div>
+  </div>
+
+  <!-- Выбор миров -->
+  <div class="screen" id="scr-worlds">
+    <div class="screen-head"><button class="btn back" data-back="scr-menu">←</button><span>выбор миров</span></div>
+    <div class="world-grid" id="world-grid"></div>
+  </div>
+
+  <!-- Выбор уровней -->
+  <div class="screen" id="scr-levels">
+    <div class="screen-head"><button class="btn back" data-back="scr-worlds">←</button><span id="lv-title">мир</span></div>
+    <div class="level-grid" id="level-grid"></div>
+  </div>
+
+  <!-- Настройки -->
+  <div class="screen" id="scr-settings">
+    <div class="screen-head"><button class="btn back" data-back="scr-menu">←</button><span>настройки</span></div>
+    <div class="settings-list">
+      <label class="set-row">Звук <input type="range" id="set-sfx" min="0" max="100" value="80"></label>
+      <label class="set-row">Музыка <input type="range" id="set-music" min="0" max="100" value="70"></label>
+      <label class="set-row">Чувствительность <input type="range" id="set-sens" min="40" max="160" value="100"></label>
+      <div class="set-row"><button class="btn" id="btn-reset">сбросить прогресс</button></div>
+    </div>
+  </div>
+
+  <!-- Пауза -->
+  <div class="screen" id="scr-pause">
+    <div class="pause-box">
+      <div class="menu-logo small">пауза</div>
+      <button class="btn primary" id="btn-resume">продолжить</button>
+      <button class="btn" id="btn-restart">заново</button>
+      <button class="btn" id="btn-pause-menu">в меню</button>
+    </div>
+  </div>
+
+  <!-- Экран победы -->
+  <div class="screen" id="scr-win">
+    <div class="win-box">
+      <div class="win-fish">✦</div>
+      <div class="menu-logo small">уровень пройден</div>
+      <div class="win-stars" id="win-stars"></div>
+      <div class="win-time" id="win-time"></div>
+      <div class="menu-buttons">
+        <button class="btn primary" id="btn-next">дальше</button>
+        <button class="btn" id="btn-win-menu">в меню</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Экран поражения -->
+  <div class="screen" id="scr-defeat">
+    <div class="win-box">
+      <div class="defeat-ico">✕</div>
+      <div class="menu-logo small">ты упала</div>
+      <div class="menu-buttons">
+        <button class="btn primary" id="btn-retry">попробовать снова</button>
+        <button class="btn" id="btn-defeat-menu">в меню</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Коллекция -->
+  <div class="screen" id="scr-collection">
+    <div class="screen-head"><button class="btn back" data-back="scr-menu">←</button><span>коллекция</span></div>
+    <div class="collection-stats" id="coll-stats"></div>
+    <div class="collection-grid" id="coll-grid"></div>
+  </div>
+
+  <!-- Кнопки сброса уровня -->
+  <div class="level-buttons" id="level-buttons">
+    <button class="round-btn" id="btn-back-level">←</button>
+    <button class="round-btn" id="btn-pause">❚❚</button>
+    <button class="round-btn" id="btn-restart-level">↺</button>
+  </div>
+
+  <!-- Сенсорное управление -->
+  <div class="touchpad" id="touchpad">
+    <div class="touch-zone" id="t-zone"></div>
+    <button class="touch-btn" id="t-jump">▲</button>
+  </div>
+
+  <!-- HUD -->
+  <div class="hud" id="hud">
+    <div class="hud-level" id="hud-level"></div>
+    <div class="hud-collect" id="hud-collect"></div>
+  </div>
+</div>
+
+<script src="js/audio.js"></script>
+<script src="js/particles.js"></script>
+<script src="js/input.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/render.js"></script>
+<script src="js/player.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
