@@ -1,9 +1,10 @@
 /* KOSATKA — audio: WebAudio synthesized sfx + per-world ambient music */
 const AudioMan = (() => {
-  let ctx = null, master = null, sfxBus = null, musicBus = null;
+  let ctx = null, master = null, limiter = null, sfxBus = null, musicBus = null;
   let sfxVol = 0.8, musicVol = 0.7;
   let musicTimer = null, musicStep = 0, musicWorld = -1, musicOn = false;
-  let activeNodes = [];
+  let liveNodes = 0;
+  const noiseCache = Object.create(null);
 
   const SCALES = {
     0: [220, 246.94, 293.66, 329.63, 392, 440],        // garden — A minor pentatonic-ish
@@ -18,36 +19,70 @@ const AudioMan = (() => {
     if (ctx) return;
     try {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
-      master = ctx.createGain(); master.gain.value = 0.8; master.connect(ctx.destination);
+      // soft limiter so overlapping sounds never clip into crackle
+      limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -14;
+      limiter.knee.value = 18;
+      limiter.ratio.value = 8;
+      limiter.attack.value = 0.004;
+      limiter.release.value = 0.18;
+      limiter.connect(ctx.destination);
+      master = ctx.createGain(); master.gain.value = 0.78; master.connect(limiter);
       sfxBus = ctx.createGain(); sfxBus.gain.value = sfxVol; sfxBus.connect(master);
       musicBus = ctx.createGain(); musicBus.gain.value = musicVol; musicBus.connect(master);
     } catch (e) { ctx = null; }
   }
   function resume() { if (ctx && ctx.state === 'suspended') ctx.resume(); }
 
+  function release(nodes) {
+    liveNodes = Math.max(0, liveNodes - 1);
+    for (let i = 0; i < nodes.length; i++) {
+      try { nodes[i].disconnect(); } catch (e) { /* ignore */ }
+    }
+  }
+
   function tone(freq, dur, type, gain, bus, glide) {
     if (!ctx) return;
     const o = ctx.createOscillator(), g = ctx.createGain();
+    const now = ctx.currentTime;
     o.type = type || 'sine';
-    o.frequency.setValueAtTime(freq, ctx.currentTime);
-    if (glide) o.frequency.exponentialRampToValueAtTime(Math.max(20, glide), ctx.currentTime + dur);
-    g.gain.setValueAtTime(0.0001, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain || 0.2), ctx.currentTime + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+    o.frequency.setValueAtTime(freq, now);
+    if (glide) o.frequency.exponentialRampToValueAtTime(Math.max(20, glide), now + dur);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain || 0.2), now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
     o.connect(g); g.connect(bus || sfxBus);
-    o.start(); o.stop(ctx.currentTime + dur + 0.05);
+    liveNodes++;
+    let done = false;
+    const cleanup = () => { if (done) return; done = true; release([o, g]); };
+    o.onended = cleanup;
+    o.start(now); o.stop(now + dur + 0.03);
+    setTimeout(cleanup, Math.ceil((dur + 0.12) * 1000));
   }
-  function noise(dur, gain, filterFreq) {
-    if (!ctx) return;
-    const len = Math.floor(ctx.sampleRate * dur);
+
+  function getNoiseBuffer(dur) {
+    const key = Math.round(dur * 1000);
+    if (noiseCache[key]) return noiseCache[key];
+    const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    const src = ctx.createBufferSource(); src.buffer = buf;
+    noiseCache[key] = buf;
+    return buf;
+  }
+
+  function noise(dur, gain, filterFreq) {
+    if (!ctx) return;
+    const src = ctx.createBufferSource(); src.buffer = getNoiseBuffer(dur);
     const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filterFreq || 1200;
     const g = ctx.createGain(); g.gain.value = gain || 0.15;
     src.connect(f); f.connect(g); g.connect(sfxBus);
-    src.start();
+    liveNodes++;
+    let done = false;
+    const cleanup = () => { if (done) return; done = true; release([src, f, g]); };
+    src.onended = cleanup;
+    src.start(0, 0, dur);
+    setTimeout(cleanup, Math.ceil(dur * 1000) + 120);
   }
 
   const sfx = {
@@ -110,5 +145,8 @@ const AudioMan = (() => {
     if (sfxBus) sfxBus.gain.value = sfxVol;
     if (musicBus) musicBus.gain.value = musicVol;
   }
-  return { init, resume, play, startMusic, stopMusic, setVolumes };
+  return {
+    init, resume, play, startMusic, stopMusic, setVolumes,
+    get debug() { return { nodes: liveNodes, state: ctx ? ctx.state : 'none' }; }
+  };
 })();
