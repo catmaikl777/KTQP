@@ -49,6 +49,18 @@ const Particles = (() => {
       color: color || 'rgba(242,240,232,', gravity: 0, drag: 0.94, shape: 'circle'
     });
   }
+  function ring(x, y, color, speed, life) {
+    const n = 22, sp = speed || 190, lf = life || 0.5;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      add({
+        x: x + Math.cos(a) * 10, y: y + Math.sin(a) * 10,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: lf, size: 3, color: color || 'rgba(170,205,240,',
+        gravity: 0, drag: 0.92, glow: true, shape: 'circle'
+      });
+    }
+  }
   function update(dt) {
     for (let i = list.length - 1; i >= 0; i--) {
       const p = list[i];
@@ -86,5 +98,5 @@ const Particles = (() => {
     }
   }
   function clear() { list = []; }
-  return { add, burst, dust, trail, update, draw, clear, get count() { return list.length; }, get list() { return list; } };
+  return { add, burst, dust, trail, ring, update, draw, clear, get count() { return list.length; }, get list() { return list; } };
 })();

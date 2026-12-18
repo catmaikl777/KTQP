@@ -11,6 +11,7 @@ const Game = (() => {
   let acc = 0, lastTs = 0;
   let deathT = 0, winT = 0, victoryDone = false;
   let shadowClone = null;
+  let echoCd = 0;
   let starCount = 0;
   let cam = { x: 0, y: 0, zoom: 2, viewW: 600, viewH: 400, shake: 0, sx: 0, sy: 0 };
   let lastHudKey = '';
@@ -58,6 +59,7 @@ const Game = (() => {
     rt = buildRuntime(def);
     player = Player.make(rt.spawnX, rt.spawnY);
     shadowClone = null;
+    echoCd = 0;
     Particles.clear();
     levelTime = 0; winT = 0; victoryDone = false; deathT = 0;
     starCount = 0; acc = 0; lastTs = 0;
@@ -147,7 +149,7 @@ const Game = (() => {
     for (const f of rt.fragiles) {
       if (f.state === 'idle') {
         if (player.alive && rectsOverlap({ x: player.x - 2, y: player.y - 2, w: player.w + 4, h: player.h + 4 }, f)) {
-          f.state = 'break'; f.t = 0.22;
+          f.state = 'break'; f.t = 0.34;
         }
       } else if (f.state === 'break') {
         f.t -= dt;
@@ -197,23 +199,46 @@ const Game = (() => {
       if (s.cd > 0) s.cd -= dt;
       const sx = s.x + T / 2, sy = s.y + T / 2;
       const dx = (player.x + player.w / 2) - sx, dy = (player.y + player.h / 2) - sy;
-      const near = dx * dx + dy * dy < 44 * 44;
-      const call = Input.state.echoPressed && dx * dx + dy * dy < 92 * 92;
-      if (s.cd <= 0 && (near || call)) {
-        s.cd = 0.7;
-        const l = rt.lights[s.light];
-        if (l) {
-          l.on = !l.on;
-          AudioMan.play('plate');
-          Particles.burst(sx, sy, 12, { color: l.on ? 'rgba(210,225,245,' : 'rgba(120,130,150,', speed: 90, life: 0.5, gravity: -30, glow: true });
-        }
-      }
+      if (s.cd <= 0 && dx * dx + dy * dy < 44 * 44) toggleSwitch(s);
     }
     // shadow clone life
     if (shadowClone) {
       shadowClone.life -= dt;
       if (shadowClone.life <= 0) shadowClone = null;
     }
+  }
+
+  /* ---------------- echo pulse (кнопка «эхо») ---------------- */
+  function toggleSwitch(s) {
+    if (s.cd > 0) return;
+    s.cd = 0.7;
+    const l = rt.lights[s.light];
+    if (!l) return;
+    l.on = !l.on;
+    const sx = s.x + T / 2, sy = s.y + T / 2;
+    AudioMan.play('plate');
+    Particles.burst(sx, sy, 12, { color: l.on ? 'rgba(210,225,245,' : 'rgba(120,130,150,', speed: 90, life: 0.5, gravity: -30, glow: true });
+  }
+  function doEchoPulse() {
+    if (!rt || !player) return;
+    const px = player.x + player.w / 2, py = player.y + player.h / 2;
+    AudioMan.play('echo');
+    Particles.ring(px, py, 'rgba(170,205,240,', 190, 0.5);
+    for (const pad of rt.echoPads) {
+      const dx = px - pad.x, dy = py - pad.y;
+      const rr = Math.max(pad.r, 280);
+      if (dx * dx + dy * dy <= rr * rr) {
+        const g = rt.echoGates[pad.gate];
+        if (g) { g.timer = 5; g.open = true; }
+        pad.pulse = 1;
+      }
+    }
+    for (const s of rt.switches) {
+      const sx = s.x + T / 2, sy = s.y + T / 2;
+      const dx = px - sx, dy = py - sy;
+      if (dx * dx + dy * dy < 130 * 130) toggleSwitch(s);
+    }
+    cam.shake = Math.max(cam.shake, 0.12);
   }
 
   function rebuildSolids() {
@@ -289,6 +314,13 @@ const Game = (() => {
   function updateGame(dt) {
     if (!rt || !player) return;
     if (state === 'play' || state === 'dying') levelTime += dt;
+
+    // кнопка «эхо»: видимая волна + активация эхо-площадок и переключателей рядом
+    if (echoCd > 0) echoCd -= dt;
+    if (state === 'play' && echoCd <= 0 && Input.state.echoPressed && player.alive && !player.victory) {
+      echoCd = 0.45;
+      doEchoPulse();
+    }
 
     // timers & switching mechanics (солиды обновляем ДО физики игрока)
     updateCrumbles(dt);
