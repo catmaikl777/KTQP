@@ -58,6 +58,7 @@ const Game = (() => {
     rt = buildRuntime(def);
     player = Player.make(rt.spawnX, rt.spawnY);
     shadowClone = null;
+    Particles.clear();
     levelTime = 0; winT = 0; victoryDone = false; deathT = 0;
     starCount = 0; acc = 0; lastTs = 0;
     // initial mover positions
@@ -105,7 +106,7 @@ const Game = (() => {
 
   function updateMovers() {
     for (const m of rt.movers) {
-      const f = 0.5 - 0.5 * Math.cos(globalT * m.speed + m.phase * Math.PI * 2);
+      const f = 0.5 - 0.5 * Math.cos(levelTime * m.speed + m.phase * Math.PI * 2);
       const nx = m.ox + m.dx * f, ny = m.oy + m.dy * f;
       m.dxFrame = nx - m.curX; m.dyFrame = ny - m.curY;
       m.curX = nx; m.curY = ny;
@@ -287,20 +288,20 @@ const Game = (() => {
   /* ---------------- update ---------------- */
   function updateGame(dt) {
     if (!rt || !player) return;
-    if (state === 'play') levelTime += dt;
+    if (state === 'play' || state === 'dying') levelTime += dt;
 
-    // movers
-    updateMovers();
-    // carry player on moving platform
-    if (player.groundObj && player.groundObj.kind === 'mover') {
-      const m = player.groundObj.ref;
-      player.x += m.dxFrame; player.y += m.dyFrame;
-    }
-
-    // timers & switching mechanics
+    // timers & switching mechanics (солиды обновляем ДО физики игрока)
     updateCrumbles(dt);
     updatePlatesAndGates(dt);
     updateMoons(dt);
+    updateMovers();
+
+    // переносим игрока вместе с платформой, на которой он стоял в прошлом кадре
+    if (player.groundObj && player.groundObj.kind === 'mover' && !player.dashing && !player.climbing) {
+      const m = player.groundObj.ref;
+      player.x += m.dxFrame; player.y += m.dyFrame;
+    }
+    rebuildSolids();
 
     // player physics
     if (state === 'play' || state === 'dying') {

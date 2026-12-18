@@ -119,6 +119,23 @@ canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block;image
 .touch-extra{position:absolute;right:22px;bottom:132px;display:flex;flex-direction:column;gap:10px;align-items:center;}
 .touch-btn.small{position:static;width:56px;height:56px;font-size:17px;opacity:.85;}
 
+/* visible joystick */
+.joy{position:absolute;left:26px;bottom:26px;width:118px;height:118px;pointer-events:none;z-index:2;}
+.joy-base{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(214,214,223,.3);background:radial-gradient(circle at 50% 42%,rgba(34,34,44,.55),rgba(10,10,14,.38));backdrop-filter:blur(4px);box-shadow:0 0 22px rgba(0,0,0,.4),inset 0 0 20px rgba(0,0,0,.45);}
+.joy-base::before,.joy-base::after{content:'';position:absolute;background:rgba(214,214,223,.12);}
+.joy-base::before{left:50%;top:12px;bottom:12px;width:1px;}
+.joy-base::after{top:50%;left:12px;right:12px;height:1px;}
+.joy-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;border:1px solid rgba(242,240,232,.5);background:radial-gradient(circle at 38% 32%,rgba(242,240,232,.34),rgba(70,70,84,.62));box-shadow:0 3px 12px rgba(0,0,0,.55);transition:transform .06s linear;}
+.joy.active .joy-base{border-color:rgba(201,176,114,.65);box-shadow:0 0 26px rgba(201,176,114,.2),inset 0 0 20px rgba(0,0,0,.45);}
+.joy.active .joy-knob{border-color:var(--gold);}
+
+/* settings select */
+.set-select{font-family:var(--serif);letter-spacing:.06em;font-size:13px;color:var(--milk);background:rgba(26,26,34,.8);border:1px solid rgba(214,214,223,.25);padding:5px 10px;min-width:130px;cursor:pointer;outline:none;}
+.set-select:focus{border-color:var(--gold);}
+
+/* touch mode: убираем кнопки уровня от джойстика в правый верхний угол */
+body.touch-mode .level-buttons{left:auto;right:14px;bottom:auto;top:44px;}
+
 /* svg icons */
 .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block;}
 .btn.back .ic{width:24px;height:24px;}

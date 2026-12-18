@@ -14,23 +14,32 @@ const UI = (() => {
   const $ = id => document.getElementById(id);
 
   function defaultSave() {
-    return { completed: {}, settings: { sfx: 80, music: 70, sens: 100, bindings: null } };
+    return { completed: {}, settings: { sfx: 80, music: 70, sens: 100, bindings: null, touch: 'auto' } };
   }
   function loadSave() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
       if (s && s.completed) {
-        return { completed: s.completed, settings: Object.assign({ sfx: 80, music: 70, sens: 100, bindings: null }, s.settings || {}) };
+        return { completed: s.completed, settings: Object.assign({ sfx: 80, music: 70, sens: 100, bindings: null, touch: 'auto' }, s.settings || {}) };
       }
     } catch (e) { /* ignore */ }
     return defaultSave();
+  }
+  function autoTouch() {
+    return ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  }
+  function computeTouchMode() {
+    const m = save.settings.touch || 'auto';
+    if (m === 'on') return true;
+    if (m === 'off') return false;
+    return autoTouch();
   }
   function persist() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* ignore */ } }
   function completedCount() { return Object.keys(save.completed).length; }
   function isUnlocked(idx) { return idx === 0 || !!save.completed[idx - 1] || !!save.completed[idx]; }
   function nextLevel() {
     for (let i = 0; i < LEVELS.length; i++) if (!save.completed[i] && isUnlocked(i)) return i;
-    return 0;
+    return -1;
   }
 
   function showScreen(id) {
@@ -54,9 +63,9 @@ const UI = (() => {
   /* ---------------- menu ---------------- */
   function refreshMenu() {
     const done = completedCount();
-    $('btn-continue').style.display = done > 0 ? '' : 'none';
+    $('btn-continue').style.display = 'none';
     $('btn-collection').style.display = done > 0 ? '' : 'none';
-    $('btn-play').textContent = done > 0 ? 'выбор миров' : 'играть';
+    $('btn-play').textContent = 'играть';
   }
 
   function openWorlds() {
@@ -243,6 +252,9 @@ const UI = (() => {
     if (s1) s1.value = save.settings.sfx;
     if (s2) s2.value = save.settings.music;
     if (s3) s3.value = save.settings.sens;
+    const tSel = $('set-touch');
+    if (tSel) tSel.value = save.settings.touch || 'auto';
+    touchMode = computeTouchMode();
     buildKeyRows();
   }
 
@@ -272,7 +284,7 @@ const UI = (() => {
   function init() {
     save = loadSave();
     applySettings();
-    touchMode = ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
+    touchMode = computeTouchMode();
     Input.initTouch();
     Input.enableTouch(false);
 
@@ -283,10 +295,11 @@ const UI = (() => {
 
     $('btn-play').addEventListener('click', () => {
       AudioMan.play('click');
-      if (completedCount() > 0) { openWorlds(); showScreen('scr-worlds'); }
-      else startLevel(0);
+      const n = nextLevel();
+      if (n < 0) { openWorlds(); showScreen('scr-worlds'); }
+      else startLevel(n);
     });
-    $('btn-continue').addEventListener('click', () => { AudioMan.play('click'); startLevel(nextLevel()); });
+    $('btn-continue').addEventListener('click', () => { AudioMan.play('click'); const n = nextLevel(); if (n >= 0) startLevel(n); });
     $('btn-worlds').addEventListener('click', () => { AudioMan.play('click'); openWorlds(); showScreen('scr-worlds'); });
     $('btn-collection').addEventListener('click', () => { AudioMan.play('click'); openCollection(); });
     $('btn-settings').addEventListener('click', () => { AudioMan.play('click'); buildKeyRows(); showScreen('scr-settings'); });
@@ -334,6 +347,11 @@ const UI = (() => {
     s1.addEventListener('input', () => { save.settings.sfx = +s1.value; persist(); applySettings(); });
     s2.addEventListener('input', () => { save.settings.music = +s2.value; persist(); applySettings(); });
     s3.addEventListener('input', () => { save.settings.sens = +s3.value; persist(); applySettings(); });
+    const tSel = $('set-touch');
+    if (tSel) tSel.addEventListener('change', () => {
+      save.settings.touch = tSel.value; persist(); applySettings();
+      AudioMan.play('click');
+    });
     $('btn-reset').addEventListener('click', () => {
       if (window.confirm('Сбросить весь прогресс?')) {
         save = defaultSave(); persist(); applySettings(); refreshMenu(); showScreen('scr-menu');

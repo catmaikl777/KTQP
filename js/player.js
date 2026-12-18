@@ -288,7 +288,7 @@ const Player = (() => {
         p.landT = 0.18;
         if (game.sfx) game.sfx('land');
         sound(game, p, 'land');
-        if (game.particles) Particles.burst(p.x + p.w / 2, p.y + p.h, 8, { color: 'rgba(214,214,223,', speed: 60, life: 0.32, gravity: 240, vx: 0, vy: 0 });
+        if (game.particles) Particles.burst(p.x + p.w / 2, p.y + p.h, 8, { color: 'rgba(214,214,223,', speed: 55, life: 0.34, gravity: 420, vx: 0, vy: 80 });
       }
     }
     // footsteps

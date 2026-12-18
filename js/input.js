@@ -15,7 +15,8 @@ const Input = (() => {
   const keys = {};
   const pressed = {};
   let touchEnabled = false;
-  let joyActive = false, joyId = null, joyX = 0, joyBase = null;
+  let joyActive = false, joyId = null, joyX = 0, joyY = 0, joyBase = null;
+  let joyEl = null, knobEl = null;
   let jumpTouch = false, jumpTouchPressed = false;
   let dashTouchPressed = false, shadowTouchPressed = false, echoTouchPressed = false;
   let sens = 1;
@@ -91,33 +92,37 @@ const Input = (() => {
     bindHold(shadowBtn, () => { shadowTouchPressed = true; }, null);
     bindHold(echoBtn, () => { echoTouchPressed = true; }, null);
 
+    joyEl = document.getElementById('t-joy');
+    knobEl = document.getElementById('t-knob');
+
+    function joySet(dx, dy) {
+      const r = 44;
+      joyX = Math.max(-1, Math.min(1, (dx / r) * sens));
+      joyY = Math.max(-1, Math.min(1, (dy / r) * sens));
+    }
+
     zone.addEventListener('touchstart', e => {
       e.preventDefault();
       const t = e.changedTouches[0];
-      joyId = t.identifier; joyBase = { x: t.clientX, y: t.clientY }; joyActive = true; joyX = 0;
+      joyId = t.identifier; joyBase = { x: t.clientX, y: t.clientY }; joyActive = true; joyX = 0; joyY = 0;
     }, { passive: false });
     zone.addEventListener('touchmove', e => {
       e.preventDefault();
       for (const t of e.changedTouches) {
-        if (t.identifier === joyId && joyBase) {
-          const dx = t.clientX - joyBase.x;
-          const r = 46;
-          joyX = Math.max(-1, Math.min(1, dx / r)) * sens;
-          joyX = Math.max(-1, Math.min(1, joyX));
-        }
+        if (t.identifier === joyId && joyBase) joySet(t.clientX - joyBase.x, t.clientY - joyBase.y);
       }
     }, { passive: false });
     const endJoy = e => {
-      for (const t of e.changedTouches) if (t.identifier === joyId) { joyActive = false; joyId = null; joyX = 0; }
+      for (const t of e.changedTouches) if (t.identifier === joyId) { joyActive = false; joyId = null; joyX = 0; joyY = 0; }
     };
     zone.addEventListener('touchend', endJoy, { passive: false });
     zone.addEventListener('touchcancel', endJoy, { passive: false });
 
     zone.addEventListener('mousedown', e => {
       e.preventDefault();
-      joyBase = { x: e.clientX, y: e.clientY }; joyActive = true; joyX = 0;
-      const mm = ev => { joyX = Math.max(-1, Math.min(1, (ev.clientX - joyBase.x) / 46)); };
-      const mu = () => { joyActive = false; joyX = 0; window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); };
+      joyBase = { x: e.clientX, y: e.clientY }; joyActive = true; joyX = 0; joyY = 0;
+      const mm = ev => joySet(ev.clientX - joyBase.x, ev.clientY - joyBase.y);
+      const mu = () => { joyActive = false; joyX = 0; joyY = 0; window.removeEventListener('mousemove', mm); window.removeEventListener('mouseup', mu); };
       window.addEventListener('mousemove', mm); window.addEventListener('mouseup', mu);
     });
   }
@@ -125,13 +130,14 @@ const Input = (() => {
     touchEnabled = show;
     const pad = document.getElementById('touchpad');
     if (pad) pad.classList.toggle('show', show);
+    if (document.body) document.body.classList.toggle('touch-mode', !!show);
   }
   function update() {
     const kb = a => !!keys[bindings[a]] || (FALLBACK[a] || []).some(k => keys[k]);
-    state.left = kb('left') || (joyActive && joyX < -0.25);
-    state.right = kb('right') || (joyActive && joyX > 0.25);
-    state.up = kb('up');
-    state.down = kb('down');
+    state.left = kb('left') || (joyActive && joyX < -0.3);
+    state.right = kb('right') || (joyActive && joyX > 0.3);
+    state.up = kb('up') || (joyActive && joyY < -0.5);
+    state.down = kb('down') || (joyActive && joyY > 0.5);
     state.jump = kb('jump') || jumpTouch;
     state.jumpPressed = !!(pressed.jump || jumpTouchPressed);
     state.dashPressed = !!(pressed.dash || dashTouchPressed);
@@ -141,6 +147,9 @@ const Input = (() => {
     // consume
     pressed.jump = false; pressed.dash = false; pressed.shadow = false; pressed.echo = false;
     jumpTouchPressed = false; dashTouchPressed = false; shadowTouchPressed = false; echoTouchPressed = false;
+    // visual joystick knob
+    if (knobEl) knobEl.style.transform = 'translate(' + (joyX * 30).toFixed(1) + 'px,' + (joyY * 30).toFixed(1) + 'px)';
+    if (joyEl) joyEl.classList.toggle('active', joyActive);
   }
   function setSensitivity(s) { sens = s; }
 

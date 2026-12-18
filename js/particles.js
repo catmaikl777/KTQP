@@ -85,5 +85,5 @@ const Particles = (() => {
     }
   }
   function clear() { list = []; }
-  return { add, burst, dust, trail, update, draw, clear, get count() { return list.length; } };
+  return { add, burst, dust, trail, update, draw, clear, get count() { return list.length; }, get list() { return list; } };
 })();

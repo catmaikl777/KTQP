@@ -48,6 +48,13 @@
       <label class="set-row">Звук <input type="range" id="set-sfx" min="0" max="100" value="80"></label>
       <label class="set-row">Музыка <input type="range" id="set-music" min="0" max="100" value="70"></label>
       <label class="set-row">Чувствительность <input type="range" id="set-sens" min="40" max="160" value="100"></label>
+      <div class="set-row">Сенсорное управление
+        <select id="set-touch" class="set-select">
+          <option value="auto">авто</option>
+          <option value="on">включено</option>
+          <option value="off">выключено</option>
+        </select>
+      </div>
       <div class="keys-block">
         <div class="keys-title">управление · нажми, чтобы переназначить</div>
         <div class="keys-grid" id="keys-grid"></div>
@@ -110,6 +117,10 @@
   <!-- Сенсорное управление -->
   <div class="touchpad" id="touchpad">
     <div class="touch-zone" id="t-zone"></div>
+    <div class="joy" id="t-joy" aria-hidden="true">
+      <div class="joy-base"></div>
+      <div class="joy-knob" id="t-knob"></div>
+    </div>
     <button class="touch-btn" id="t-jump" aria-label="прыжок"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 15L12 8.5 18.5 15"/></svg></button>
   </div>
 
