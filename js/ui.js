@@ -14,13 +14,13 @@ const UI = (() => {
   const $ = id => document.getElementById(id);
 
   function defaultSave() {
-    return { completed: {}, settings: { sfx: 80, music: 70, sens: 100 } };
+    return { completed: {}, settings: { sfx: 80, music: 70, sens: 100, bindings: null } };
   }
   function loadSave() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
       if (s && s.completed) {
-        return { completed: s.completed, settings: Object.assign({ sfx: 80, music: 70, sens: 100 }, s.settings || {}) };
+        return { completed: s.completed, settings: Object.assign({ sfx: 80, music: 70, sens: 100, bindings: null }, s.settings || {}) };
       }
     } catch (e) { /* ignore */ }
     return defaultSave();
@@ -165,13 +165,85 @@ const UI = (() => {
   }
 
   /* ---------------- settings ---------------- */
+  const KEY_ACTIONS = [
+    { id: 'left', label: 'влево' },
+    { id: 'right', label: 'вправо' },
+    { id: 'up', label: 'вверх' },
+    { id: 'down', label: 'вниз / присесть' },
+    { id: 'jump', label: 'прыжок' },
+    { id: 'dash', label: 'рывок' },
+    { id: 'shadow', label: 'тень-копия' },
+    { id: 'echo', label: 'эхо' }
+  ];
+  let capturingAction = null, capturingBtn = null;
+
+  function keyName(k) {
+    if (k === ' ') return 'Пробел';
+    if (k === 'shift') return 'Shift';
+    if (k === 'control') return 'Ctrl';
+    if (k === 'alt') return 'Alt';
+    if (k === 'arrowleft') return '←';
+    if (k === 'arrowright') return '→';
+    if (k === 'arrowup') return '↑';
+    if (k === 'arrowdown') return '↓';
+    if (k === 'enter') return 'Enter';
+    if (k === 'tab') return 'Tab';
+    if (k === 'backspace') return 'Backspace';
+    if (!k) return '—';
+    if (k.length === 1) return k.toUpperCase();
+    return k.charAt(0).toUpperCase() + k.slice(1);
+  }
+
+  function buildKeyRows() {
+    const grid = $('keys-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+    const b = Input.getBindings();
+    for (const a of KEY_ACTIONS) {
+      const row = document.createElement('div');
+      row.className = 'key-row';
+      const lab = document.createElement('span');
+      lab.textContent = a.label;
+      const btn = document.createElement('button');
+      btn.className = 'key-btn';
+      btn.dataset.action = a.id;
+      btn.textContent = keyName(b[a.id]);
+      btn.addEventListener('click', () => startCapture(a.id, btn));
+      row.appendChild(lab); row.appendChild(btn);
+      grid.appendChild(row);
+    }
+  }
+  function startCapture(action, btn) {
+    capturingAction = action; capturingBtn = btn;
+    Input.setCapture(true);
+    btn.classList.add('capturing');
+    btn.textContent = 'нажми…';
+  }
+  function stopCapture() {
+    capturingAction = null; capturingBtn = null;
+    Input.setCapture(false);
+    buildKeyRows();
+  }
+  function onCaptureKey(e) {
+    if (!capturingAction) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.key === 'Escape') { stopCapture(); return; }
+    Input.setKey(capturingAction, e.key);
+    if (!save.settings.bindings) save.settings.bindings = {};
+    save.settings.bindings = Input.getBindings();
+    persist();
+    stopCapture();
+  }
+
   function applySettings() {
     AudioMan.setVolumes(save.settings.sfx / 100, save.settings.music / 100);
     Input.setSensitivity(save.settings.sens / 100);
+    Input.setBindings(save.settings.bindings || null);
     const s1 = $('set-sfx'), s2 = $('set-music'), s3 = $('set-sens');
     if (s1) s1.value = save.settings.sfx;
     if (s2) s2.value = save.settings.music;
     if (s3) s3.value = save.settings.sens;
+    buildKeyRows();
   }
 
   /* ---------------- collection ---------------- */
@@ -217,7 +289,15 @@ const UI = (() => {
     $('btn-continue').addEventListener('click', () => { AudioMan.play('click'); startLevel(nextLevel()); });
     $('btn-worlds').addEventListener('click', () => { AudioMan.play('click'); openWorlds(); showScreen('scr-worlds'); });
     $('btn-collection').addEventListener('click', () => { AudioMan.play('click'); openCollection(); });
-    $('btn-settings').addEventListener('click', () => { AudioMan.play('click'); showScreen('scr-settings'); });
+    $('btn-settings').addEventListener('click', () => { AudioMan.play('click'); buildKeyRows(); showScreen('scr-settings'); });
+
+    window.addEventListener('keydown', onCaptureKey, true);
+    const keysReset = $('btn-keys-reset');
+    if (keysReset) keysReset.addEventListener('click', () => {
+      AudioMan.play('click');
+      save.settings.bindings = null; persist();
+      Input.setBindings(null); buildKeyRows();
+    });
 
     for (const b of document.querySelectorAll('.btn.back, [data-back]')) {
       b.addEventListener('click', () => {

@@ -196,7 +196,9 @@ const Game = (() => {
       if (s.cd > 0) s.cd -= dt;
       const sx = s.x + T / 2, sy = s.y + T / 2;
       const dx = (player.x + player.w / 2) - sx, dy = (player.y + player.h / 2) - sy;
-      if (s.cd <= 0 && dx * dx + dy * dy < 44 * 44) {
+      const near = dx * dx + dy * dy < 44 * 44;
+      const call = Input.state.echoPressed && dx * dx + dy * dy < 92 * 92;
+      if (s.cd <= 0 && (near || call)) {
         s.cd = 0.7;
         const l = rt.lights[s.light];
         if (l) {
@@ -245,7 +247,7 @@ const Game = (() => {
 
   function spawnShadow(p) {
     shadowClone = { x: p.x, y: p.y + p.h - 28, w: 22, h: 28, life: 9, max: 9 };
-    Particles.burst(p.x + p.w / 2, p.y + p.h / 2, 10, { color: 'rgba(180,180,200,', speed: 70, life: 0.5, gravity: -20, glow: true });
+    Particles.burst(p.x + p.w / 2, p.y + p.h, 10, { color: 'rgba(180,180,200,', speed: 70, life: 0.4, gravity: 200, glow: true });
   }
 
   function onPlayerDeath() {
@@ -253,7 +255,7 @@ const Game = (() => {
     state = 'dying'; deathT = 0;
     AudioMan.play('death');
     cam.shake = 1;
-    if (player) Particles.burst(player.x + player.w / 2, player.y + player.h / 2, 16, { color: 'rgba(200,200,215,', speed: 130, life: 0.7, gravity: 300 });
+    if (player) Particles.burst(player.x + player.w / 2, player.y + player.h, 16, { color: 'rgba(200,200,215,', speed: 120, life: 0.7, gravity: 320 });
   }
 
   const api = {
@@ -276,7 +278,7 @@ const Game = (() => {
   }
   function pushHud(force) {
     if (!cb.onHud || !rt) return;
-    const key = levelIdx + ':' + starCount + '/' + rt.stars.length + ':' + (rt.secret && rt.secret.got ? 1 : 0);
+    const key = levelIdx + ':' + starCount + '/' + rt.stars.length + ':' + (rt.secret && rt.secret.got ? 1 : 0) + ':' + (Input.getBindings().jump || '') + ':' + (Input.getBindings().dash || '');
     if (!force && key === lastHudKey) return;
     lastHudKey = key;
     cb.onHud({ level: levelIdx, stars: starCount, total: rt.stars.length, secret: !!(rt.secret && rt.secret.got), world: rt.world });

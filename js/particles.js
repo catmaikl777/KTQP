@@ -36,10 +36,10 @@ const Particles = (() => {
   }
   function dust(x, y, dir) {
     add({
-      x: x + (Math.random() - 0.5) * 10, y,
-      vx: (dir || 0) * 18 + (Math.random() - 0.5) * 22, vy: -12 - Math.random() * 22,
-      life: 0.7 + Math.random() * 0.5, size: 1.5 + Math.random() * 2.2,
-      color: 'rgba(214,214,223,', gravity: -6, drag: 0.96, shape: 'circle'
+      x: x + (Math.random() - 0.5) * 10, y: y + 2,
+      vx: (dir || 0) * 16 + (Math.random() - 0.5) * 26, vy: 6 + Math.random() * 20,
+      life: 0.32 + Math.random() * 0.28, size: 1.4 + Math.random() * 1.8,
+      color: 'rgba(214,214,223,', gravity: 80, drag: 0.93, shape: 'circle'
     });
   }
   function trail(x, y, color) {

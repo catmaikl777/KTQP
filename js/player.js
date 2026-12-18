@@ -2,10 +2,15 @@
 const Player = (() => {
   const W = 22, H = 28, CH = 16;
   const GRAV = 1500, MAXFALL = 820;
-  const ACCEL = 1750, AIR_ACCEL = 1350, FRICTION = 2300;
-  const SPEED = 225, CROUCH_SPEED = 95;
-  const JUMP = 565, DJUMP = 505, WJ_X = 300, WJ_Y = 545;
-  const DASH_SPEED = 640, DASH_TIME = 0.16, DASH_CD = 0.42;
+  const ACCEL = 820, AIR_ACCEL = 620, FRICTION = 1500;
+  const SPEED = 200, CROUCH_SPEED = 80;
+  const JUMP = 565, DJUMP = 505, WJ_X = 260, WJ_Y = 545;
+  const DASH_SPEED = 620, DASH_TIME = 0.16, DASH_CD = 0.42;
+  function approach(v, target, step) {
+    if (v < target) return Math.min(target, v + step);
+    if (v > target) return Math.max(target, v - step);
+    return v;
+  }
   const SHADOW_TIME = 5.0, SHADOW_CD = 1.0;
 
   function make(x, y) {
@@ -127,7 +132,7 @@ const Player = (() => {
     if (g !== p.gravDir) {
       p.gravDir = g;
       if (game.sfx) game.sfx('gravity');
-      if (game.particles) Particles.burst(cx, cy, 14, { color: 'rgba(190,205,225,', speed: 150, life: 0.5, gravity: 0 });
+      if (game.particles) Particles.burst(p.x + p.w / 2, p.y + p.h, 12, { color: 'rgba(190,205,225,', speed: 90, life: 0.45, gravity: 340, vy: 20 });
       p.coyote = 0;
     }
 
@@ -171,7 +176,7 @@ const Player = (() => {
       }
       // occasionally emit dust on climb
       if (p.vy !== 0 && game.particles && Math.random() < 0.25) {
-        Particles.dust(p.x + p.w / 2 + Math.sign(dirX) * 8, p.y + p.h / 2, 0);
+        Particles.dust(p.x + p.w / 2 + Math.sign(dirX) * 4, p.y + p.h, 0);
       }
     } else if (wasSticky && p.climbLock <= 0) {
       p.vy = 0;
@@ -186,7 +191,7 @@ const Player = (() => {
       if (!p.grounded) p.airDash = false;
       if (game.sfx) game.sfx('dash');
       sound(game, p, 'dash');
-      if (game.particles) Particles.burst(p.x + p.w / 2, p.y + p.h / 2, 10, { color: 'rgba(230,230,240,', speed: 110, life: 0.35, gravity: 0 });
+      if (game.particles) Particles.burst(p.x + p.w / 2, p.y + p.h, 10, { color: 'rgba(230,230,240,', speed: 80, life: 0.32, gravity: 280, vy: 20 });
     }
     if (p.dashing) {
       p.dashT -= dt;
@@ -195,19 +200,16 @@ const Player = (() => {
       p.trail.push({ x: p.x, y: p.y, facing: p.facing, life: 0.22 });
       if (p.dashT <= 0) { p.dashing = false; p.vx = p.dashDir * SPEED * 0.7; }
     } else if (!p.climbing) {
-      // ---- horizontal movement ----
-      let dirX = (inp.left ? -1 : 0) + (inp.right ? 1 : 0);
-      if (p.crouching) dirX *= 0.45;
+      // ---- horizontal movement: плавный разгон с ограничением скорости ----
+      const dirX = (inp.left ? -1 : 0) + (inp.right ? 1 : 0);
       if (p.controlLock <= 0) {
         const maxSp = p.crouching ? CROUCH_SPEED : SPEED;
         if (dirX !== 0) {
           p.facing = Math.sign(dirX);
           const acc = p.grounded ? ACCEL : AIR_ACCEL;
-          p.vx += dirX * acc * dt;
-          if (Math.abs(p.vx) > maxSp) p.vx = Math.sign(p.vx) * Math.max(maxSp, Math.abs(p.vx) - FRICTION * dt * 0.6);
+          p.vx = approach(p.vx, dirX * maxSp, acc * dt);
         } else {
-          const fr = (p.grounded ? FRICTION : 500) * dt;
-          if (Math.abs(p.vx) <= fr) p.vx = 0; else p.vx -= Math.sign(p.vx) * fr;
+          p.vx = approach(p.vx, 0, (p.grounded ? FRICTION : 420) * dt);
         }
       }
       // ---- gravity ----
@@ -251,13 +253,13 @@ const Player = (() => {
         p.controlLock = 0.16; p.jumpBuf = 0; p.climbing = false; p.wallSliding = false; p.climbLock = 0.3; p.sticky = false;
         if (game.sfx) game.sfx('wallJump');
         sound(game, p, 'walljump');
-        if (game.particles) Particles.burst(p.x + p.w / 2, p.y + p.h / 2, 8, { color: 'rgba(214,214,223,', speed: 90, life: 0.35, gravity: 0 });
+        if (game.particles) Particles.burst(p.x + p.w / 2, p.y + p.h, 8, { color: 'rgba(214,214,223,', speed: 70, life: 0.32, gravity: 280 });
       } else if (p.jumps > 0) {
         p.vy = -DJUMP * p.gravDir;
         p.jumps--; p.jumpBuf = 0; p.spin = 1;
         if (game.sfx) game.sfx('doubleJump');
         sound(game, p, 'doublejump');
-        if (game.particles) Particles.burst(p.x + p.w / 2, p.y + p.h / 2, 12, { color: 'rgba(230,230,240,', speed: 100, life: 0.4, gravity: 0, glow: true });
+        if (game.particles) Particles.burst(p.x + p.w / 2, p.y + p.h, 12, { color: 'rgba(230,230,240,', speed: 80, life: 0.36, gravity: 260, glow: true });
       }
     }
     // variable jump height
@@ -286,7 +288,7 @@ const Player = (() => {
         p.landT = 0.18;
         if (game.sfx) game.sfx('land');
         sound(game, p, 'land');
-        if (game.particles) Particles.burst(p.x + p.w / 2, p.y + p.h, 8, { color: 'rgba(214,214,223,', speed: 70, life: 0.35, gravity: 160, vx: 0, vy: -40 });
+        if (game.particles) Particles.burst(p.x + p.w / 2, p.y + p.h, 8, { color: 'rgba(214,214,223,', speed: 60, life: 0.32, gravity: 240, vx: 0, vy: 0 });
       }
     }
     // footsteps
@@ -388,10 +390,10 @@ const Player = (() => {
     ctx.scale(stX, sq);
     ctx.translate(0, -bob * 0.6);
 
-    // soft aura behind cat for readability
-    const aura = ctx.createRadialGradient(-2, -20, 2, -2, -20, 34);
-    aura.addColorStop(0, 'rgba(190,190,210,.10)'); aura.addColorStop(1, 'rgba(190,190,210,0)');
-    ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(-2, -20, 34, 0, 6.2832); ctx.fill();
+    // soft aura behind cat for readability (centered on body, below head)
+    const aura = ctx.createRadialGradient(-1, -18, 2, -1, -18, 24);
+    aura.addColorStop(0, 'rgba(190,190,210,.09)'); aura.addColorStop(1, 'rgba(190,190,210,0)');
+    ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(-1, -18, 24, 0, 6.2832); ctx.fill();
 
     // ---------- TAIL ----------
     let tailSway = Math.sin(t * 2.6) * 5;

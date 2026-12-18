@@ -1,43 +1,79 @@
-/* KOSATKA — input: keyboard + touch */
+/* KOSATKA — input: keyboard (customizable bindings) + touch */
 const Input = (() => {
+  const DEFAULT_BINDINGS = {
+    left: 'a', right: 'd', up: 'w', down: 's',
+    jump: ' ', dash: 'shift', shadow: 'q', echo: 'f'
+  };
+  const ACTION_ORDER = ['left', 'right', 'up', 'down', 'jump', 'dash', 'shadow', 'echo'];
+  const FALLBACK = {
+    left: ['arrowleft'], right: ['arrowright'], up: ['arrowup'], down: ['arrowdown'],
+    jump: ['arrowup'], dash: [], shadow: [], echo: []
+  };
+  let bindings = Object.assign({}, DEFAULT_BINDINGS);
+  let captureMode = false;
+
   const keys = {};
   const pressed = {};
   let touchEnabled = false;
   let joyActive = false, joyId = null, joyX = 0, joyBase = null;
   let jumpTouch = false, jumpTouchPressed = false;
-  let dashTouch = false, dashTouchPressed = false;
-  let shadowTouch = false, shadowTouchPressed = false;
-  let echoTouch = false, echoTouchPressed = false;
+  let dashTouchPressed = false, shadowTouchPressed = false, echoTouchPressed = false;
   let sens = 1;
-  let touchQueue = [];
   let state = { left: false, right: false, up: false, down: false, jump: false, jumpPressed: false, dashPressed: false, shadowPressed: false, echoPressed: false, run: false };
 
-  function keyDown(e) {
-    const k = e.key.toLowerCase();
-    if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' ', 'spacebar'].includes(k) || k === 'w' || k === 'a' || k === 's' || k === 'd' || k === 'shift' || k === 'q' || k === 'e' || k === 'j' || k === 'f') {
-      if (e.preventDefault) e.preventDefault();
+  const IC = {
+    dash: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg>',
+    shadow: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4a8 8 0 1 0 5 14 7 7 0 0 1-5-14z"/></svg>',
+    echo: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.3"/><path d="M9.5 8.5a5 5 0 0 1 0 7M12.5 6a8.5 8.5 0 0 1 0 12M15.5 3.5a12 12 0 0 1 0 17"/></svg>'
+  };
+
+  function norm(k) {
+    k = String(k || '').toLowerCase();
+    if (k === 'spacebar' || k === 'space') return ' ';
+    return k;
+  }
+  function isBoundKey(k) {
+    for (const a of ACTION_ORDER) {
+      if (bindings[a] === k) return true;
+      if ((FALLBACK[a] || []).indexOf(k) !== -1) return true;
     }
+    return false;
+  }
+  function matchDown(action, k) {
+    return bindings[action] === k || (FALLBACK[action] || []).indexOf(k) !== -1;
+  }
+
+  function keyDown(e) {
+    if (captureMode) return;
+    const k = norm(e.key);
+    if (!k) return;
+    if (isBoundKey(k) && e.preventDefault) e.preventDefault();
     if (!keys[k]) {
-      if (k === ' ' || k === 'arrowup' || k === 'w') pressed.jump = true;
-      if (k === 'shift' || k === 'j') pressed.dash = true;
-      if (k === 'q' || k === 'e') pressed.shadow = true;
-      if (k === 'f') pressed.echo = true;
+      if (matchDown('jump', k)) pressed.jump = true;
+      if (matchDown('dash', k)) pressed.dash = true;
+      if (matchDown('shadow', k)) pressed.shadow = true;
+      if (matchDown('echo', k)) pressed.echo = true;
     }
     keys[k] = true;
   }
   function keyUp(e) {
-    keys[e.key.toLowerCase()] = false;
+    keys[norm(e.key)] = false;
   }
+  function clearKeys() { for (const k in keys) keys[k] = false; }
+
   function initTouch() {
     const pad = document.getElementById('touchpad');
     if (!pad) return;
     const zone = document.getElementById('t-zone');
     const jumpBtn = document.getElementById('t-jump');
-    if (!zone || !jumpBtn) return;
+    if (!zone || !jumpBtn || document.getElementById('t-dash')) return;
 
     const extra = document.createElement('div');
     extra.className = 'touch-extra';
-    extra.innerHTML = '<button class="touch-btn small" id="t-dash">⇢</button><button class="touch-btn small" id="t-shadow">◐</button><button class="touch-btn small" id="t-echo">♪</button>';
+    extra.innerHTML =
+      '<button class="touch-btn small" id="t-dash" aria-label="рывок">' + IC.dash + '</button>' +
+      '<button class="touch-btn small" id="t-shadow" aria-label="тень-копия">' + IC.shadow + '</button>' +
+      '<button class="touch-btn small" id="t-echo" aria-label="эхо">' + IC.echo + '</button>';
     pad.appendChild(extra);
     const dashBtn = document.getElementById('t-dash');
     const shadowBtn = document.getElementById('t-shadow');
@@ -91,25 +127,56 @@ const Input = (() => {
     if (pad) pad.classList.toggle('show', show);
   }
   function update() {
-    const left = keys['arrowleft'] || keys['a'] || (joyActive && joyX < -0.25);
-    const right = keys['arrowright'] || keys['d'] || (joyActive && joyX > 0.25);
-    const up = keys['arrowup'] || keys['w'] || (joyActive && joyX < -0.6 && false);
-    const down = keys['arrowdown'] || keys['s'];
-    const jump = keys[' '] || keys['arrowup'] || keys['w'] || jumpTouch;
-    state.left = left; state.right = right; state.up = up; state.down = down;
-    state.jump = jump;
+    const kb = a => !!keys[bindings[a]] || (FALLBACK[a] || []).some(k => keys[k]);
+    state.left = kb('left') || (joyActive && joyX < -0.25);
+    state.right = kb('right') || (joyActive && joyX > 0.25);
+    state.up = kb('up');
+    state.down = kb('down');
+    state.jump = kb('jump') || jumpTouch;
     state.jumpPressed = !!(pressed.jump || jumpTouchPressed);
     state.dashPressed = !!(pressed.dash || dashTouchPressed);
     state.shadowPressed = !!(pressed.shadow || shadowTouchPressed);
     state.echoPressed = !!(pressed.echo || echoTouchPressed);
-    state.run = keys['shift'] || keys['j'];
+    state.run = kb('dash');
     // consume
     pressed.jump = false; pressed.dash = false; pressed.shadow = false; pressed.echo = false;
     jumpTouchPressed = false; dashTouchPressed = false; shadowTouchPressed = false; echoTouchPressed = false;
   }
   function setSensitivity(s) { sens = s; }
+
+  /* ---------- key bindings ---------- */
+  function setBindings(obj) {
+    bindings = Object.assign({}, DEFAULT_BINDINGS);
+    if (obj && typeof obj === 'object') {
+      for (const a of ACTION_ORDER) {
+        if (typeof obj[a] === 'string' && obj[a].length) bindings[a] = norm(obj[a]);
+      }
+    }
+  }
+  function getBindings() { return Object.assign({}, bindings); }
+  function setKey(action, key) {
+    if (ACTION_ORDER.indexOf(action) === -1) return;
+    const k = norm(key);
+    if (!k) return;
+    for (const a of ACTION_ORDER) {
+      if (a !== action && bindings[a] === k) {
+        const prev = bindings[action];
+        bindings[a] = prev;
+      }
+    }
+    bindings[action] = k;
+  }
+  function setCapture(on) {
+    captureMode = !!on;
+    if (captureMode) clearKeys();
+  }
+
   window.addEventListener('keydown', keyDown);
   window.addEventListener('keyup', keyUp);
-  window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-  return { initTouch, enableTouch, update, state, setSensitivity, get touch() { return touchEnabled; } };
+  window.addEventListener('blur', clearKeys);
+  return {
+    initTouch, enableTouch, update, state, setSensitivity,
+    setBindings, getBindings, setKey, setCapture, ACTION_ORDER, DEFAULT_BINDINGS,
+    get touch() { return touchEnabled; }
+  };
 })();

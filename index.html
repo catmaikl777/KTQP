@@ -31,23 +31,28 @@
 
   <!-- Выбор миров -->
   <div class="screen" id="scr-worlds">
-    <div class="screen-head"><button class="btn back" data-back="scr-menu">←</button><span>выбор миров</span></div>
+    <div class="screen-head"><button class="btn back" data-back="scr-menu" aria-label="назад"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button><span>выбор миров</span></div>
     <div class="world-grid" id="world-grid"></div>
   </div>
 
   <!-- Выбор уровней -->
   <div class="screen" id="scr-levels">
-    <div class="screen-head"><button class="btn back" data-back="scr-worlds">←</button><span id="lv-title">мир</span></div>
+    <div class="screen-head"><button class="btn back" data-back="scr-worlds" aria-label="назад"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button><span id="lv-title">мир</span></div>
     <div class="level-grid" id="level-grid"></div>
   </div>
 
   <!-- Настройки -->
   <div class="screen" id="scr-settings">
-    <div class="screen-head"><button class="btn back" data-back="scr-menu">←</button><span>настройки</span></div>
+    <div class="screen-head"><button class="btn back" data-back="scr-menu" aria-label="назад"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button><span>настройки</span></div>
     <div class="settings-list">
       <label class="set-row">Звук <input type="range" id="set-sfx" min="0" max="100" value="80"></label>
       <label class="set-row">Музыка <input type="range" id="set-music" min="0" max="100" value="70"></label>
       <label class="set-row">Чувствительность <input type="range" id="set-sens" min="40" max="160" value="100"></label>
+      <div class="keys-block">
+        <div class="keys-title">управление · нажми, чтобы переназначить</div>
+        <div class="keys-grid" id="keys-grid"></div>
+        <button class="btn small" id="btn-keys-reset">сбросить клавиши</button>
+      </div>
       <div class="set-row"><button class="btn" id="btn-reset">сбросить прогресс</button></div>
     </div>
   </div>
@@ -90,22 +95,22 @@
 
   <!-- Коллекция -->
   <div class="screen" id="scr-collection">
-    <div class="screen-head"><button class="btn back" data-back="scr-menu">←</button><span>коллекция</span></div>
+    <div class="screen-head"><button class="btn back" data-back="scr-menu" aria-label="назад"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button><span>коллекция</span></div>
     <div class="collection-stats" id="coll-stats"></div>
     <div class="collection-grid" id="coll-grid"></div>
   </div>
 
   <!-- Кнопки сброса уровня -->
   <div class="level-buttons" id="level-buttons">
-    <button class="round-btn" id="btn-back-level">←</button>
-    <button class="round-btn" id="btn-pause">❚❚</button>
-    <button class="round-btn" id="btn-restart-level">↺</button>
+    <button class="round-btn" id="btn-back-level" aria-label="к выбору уровней"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
+    <button class="round-btn" id="btn-pause" aria-label="пауза"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
+    <button class="round-btn" id="btn-restart-level" aria-label="заново"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.2-5.1"/><path d="M19.5 4.5v3.6h-3.6"/></svg></button>
   </div>
 
   <!-- Сенсорное управление -->
   <div class="touchpad" id="touchpad">
     <div class="touch-zone" id="t-zone"></div>
-    <button class="touch-btn" id="t-jump">▲</button>
+    <button class="touch-btn" id="t-jump" aria-label="прыжок"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 15L12 8.5 18.5 15"/></svg></button>
   </div>
 
   <!-- HUD -->

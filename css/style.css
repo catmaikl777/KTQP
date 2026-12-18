@@ -119,6 +119,28 @@ canvas#game{position:absolute;inset:0;width:100%;height:100%;display:block;image
 .touch-extra{position:absolute;right:22px;bottom:132px;display:flex;flex-direction:column;gap:10px;align-items:center;}
 .touch-btn.small{position:static;width:56px;height:56px;font-size:17px;opacity:.85;}
 
+/* svg icons */
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block;}
+.btn.back .ic{width:24px;height:24px;}
+.touch-btn .ic{width:34px;height:34px;}
+.touch-btn.small .ic{width:24px;height:24px;}
+
+/* key bindings */
+.keys-block{display:flex;flex-direction:column;gap:10px;padding:14px 0 4px;border-top:1px solid rgba(214,214,223,.08);}
+.keys-title{font-family:var(--serif);font-size:11px;letter-spacing:.2em;color:var(--steel);text-transform:uppercase;text-align:center;}
+.keys-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+.key-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;border:1px solid rgba(214,214,223,.1);background:rgba(20,20,25,.5);font-family:var(--serif);font-size:13px;color:var(--silver);}
+.key-btn{font-family:var(--serif);font-size:13px;letter-spacing:.08em;color:var(--milk);background:rgba(30,30,38,.7);border:1px solid rgba(214,214,223,.22);padding:5px 10px;min-width:64px;cursor:pointer;transition:all .2s ease;}
+.key-btn:hover{border-color:var(--gold);}
+.key-btn.capturing{border-color:var(--gold);color:var(--gold);background:rgba(201,176,114,.14);animation:blinkKey .7s ease-in-out infinite;}
+@keyframes blinkKey{0%,100%{opacity:1}50%{opacity:.55}}
+.btn.small{min-width:220px;padding:10px 18px;font-size:12px;}
+
+@media(max-width:640px){
+  .keys-grid{grid-template-columns:1fr;}
+  .settings-list{padding-top:70px;}
+}
+
 /* hint toast */
 #hint-toast{position:absolute;top:44px;left:50%;transform:translateX(-50%) translateY(-8px);padding:9px 20px;border:1px solid rgba(214,214,223,.16);background:rgba(12,12,16,.72);color:var(--mist);font-family:var(--serif);font-size:12px;letter-spacing:.14em;text-align:center;max-width:86vw;opacity:0;transition:opacity .4s ease,transform .4s ease;pointer-events:none;z-index:14;backdrop-filter:blur(4px);}
 #hint-toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
