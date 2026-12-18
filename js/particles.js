@@ -65,8 +65,9 @@ const Particles = (() => {
     for (const p of list) {
       const a = Math.max(0, p.life / p.max);
       const alpha = p.fade ? a : 1;
-      const sx = p.x - cam.x, sy = p.y - cam.y;
-      if (sx < -40 || sy < -40 || sx > cam.viewW + 40 || sy > cam.viewH + 40) continue;
+      // ctx уже в мировых координатах (камера применена) — рисуем напрямую
+      const sx = p.x, sy = p.y;
+      if (cam && (sx < cam.x - 40 || sy < cam.y - 40 || sx > cam.x + cam.viewW + 40 || sy > cam.y + cam.viewH + 40)) continue;
       ctx.save();
       if (p.glow) { ctx.shadowColor = p.color + alpha + ')'; ctx.shadowBlur = 10; }
       ctx.fillStyle = p.color + (alpha * 0.9) + ')';

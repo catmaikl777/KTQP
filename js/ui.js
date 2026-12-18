@@ -14,13 +14,13 @@ const UI = (() => {
   const $ = id => document.getElementById(id);
 
   function defaultSave() {
-    return { completed: {}, settings: { sfx: 80, music: 70, sens: 100, bindings: null, touch: 'auto' } };
+    return { completed: {}, settings: { sfx: 80, music: 70, sens: 100, touch: 'auto', touchLayout: null } };
   }
   function loadSave() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
       if (s && s.completed) {
-        return { completed: s.completed, settings: Object.assign({ sfx: 80, music: 70, sens: 100, bindings: null, touch: 'auto' }, s.settings || {}) };
+        return { completed: s.completed, settings: Object.assign({ sfx: 80, music: 70, sens: 100, touch: 'auto', touchLayout: null }, s.settings || {}) };
       }
     } catch (e) { /* ignore */ }
     return defaultSave();
@@ -173,81 +173,130 @@ const UI = (() => {
     showScreen('scr-defeat');
   }
 
-  /* ---------------- settings ---------------- */
-  const KEY_ACTIONS = [
-    { id: 'left', label: 'влево' },
-    { id: 'right', label: 'вправо' },
-    { id: 'up', label: 'вверх' },
-    { id: 'down', label: 'вниз / присесть' },
-    { id: 'jump', label: 'прыжок' },
-    { id: 'dash', label: 'рывок' },
-    { id: 'shadow', label: 'тень-копия' },
-    { id: 'echo', label: 'эхо' }
+  /* ---------------- touch layout editor ---------------- */
+  const LAYOUT_META = [
+    { key: 'joy', name: 'джойстик' },
+    { key: 'jump', name: 'прыжок' },
+    { key: 'dash', name: 'рывок' },
+    { key: 'shadow', name: 'тень' },
+    { key: 'echo', name: 'эхо' }
   ];
-  let capturingAction = null, capturingBtn = null;
+  const LAYOUT_ICONS = {
+    jump: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 15L12 8.5 18.5 15"/></svg>',
+    dash: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg>',
+    shadow: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4a8 8 0 1 0 5 14 7 7 0 0 1-5-14z"/></svg>',
+    echo: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.3"/><path d="M9.5 8.5a5 5 0 0 1 0 7M12.5 6a8.5 8.5 0 0 1 0 12M15.5 3.5a12 12 0 0 1 0 17"/></svg>'
+  };
+  let editingLayout = null, selectedKey = null, layEls = {};
 
-  function keyName(k) {
-    if (k === ' ') return 'Пробел';
-    if (k === 'shift') return 'Shift';
-    if (k === 'control') return 'Ctrl';
-    if (k === 'alt') return 'Alt';
-    if (k === 'arrowleft') return '←';
-    if (k === 'arrowright') return '→';
-    if (k === 'arrowup') return '↑';
-    if (k === 'arrowdown') return '↓';
-    if (k === 'enter') return 'Enter';
-    if (k === 'tab') return 'Tab';
-    if (k === 'backspace') return 'Backspace';
-    if (!k) return '—';
-    if (k.length === 1) return k.toUpperCase();
-    return k.charAt(0).toUpperCase() + k.slice(1);
+  function layoutRect(item, W, H) {
+    const left = item.anchor === 'left' ? item.x : W - item.x - item.size;
+    const top = H - item.y - item.size;
+    return { left, top, size: item.size };
   }
-
-  function buildKeyRows() {
-    const grid = $('keys-grid');
-    if (!grid) return;
-    grid.innerHTML = '';
-    const b = Input.getBindings();
-    for (const a of KEY_ACTIONS) {
-      const row = document.createElement('div');
-      row.className = 'key-row';
-      const lab = document.createElement('span');
-      lab.textContent = a.label;
-      const btn = document.createElement('button');
-      btn.className = 'key-btn';
-      btn.dataset.action = a.id;
-      btn.textContent = keyName(b[a.id]);
-      btn.addEventListener('click', () => startCapture(a.id, btn));
-      row.appendChild(lab); row.appendChild(btn);
-      grid.appendChild(row);
+  function layoutFromCenter(item, cx, cy, W, H) {
+    const size = item.size;
+    const anchor = cx < W / 2 ? 'left' : 'right';
+    let x = anchor === 'left' ? cx - size / 2 : W - (cx + size / 2);
+    let y = H - (cy + size / 2);
+    x = Math.max(0, Math.min(W - size, x));
+    y = Math.max(0, Math.min(H - size, y));
+    item.anchor = anchor; item.x = Math.round(x); item.y = Math.round(y);
+  }
+  function layoutRender() {
+    const area = $('layout-area');
+    if (!area || !editingLayout) return;
+    const W = area.clientWidth, H = area.clientHeight;
+    for (const m of LAYOUT_META) {
+      const el = layEls[m.key];
+      if (!el) continue;
+      const r = layoutRect(editingLayout[m.key], W, H);
+      el.style.left = r.left + 'px';
+      el.style.top = r.top + 'px';
+      el.style.width = r.size + 'px';
+      el.style.height = r.size + 'px';
     }
+    const sel = selectedKey ? editingLayout[selectedKey] : null;
+    const sizeInput = $('layout-size');
+    if (sizeInput) {
+      sizeInput.disabled = !selectedKey;
+      if (sel) sizeInput.value = sel.size;
+    }
+    const nameEl = $('layout-sel-name');
+    if (nameEl) {
+      const meta = LAYOUT_META.find(m => m.key === selectedKey);
+      nameEl.textContent = meta ? meta.name : 'выбери кнопку';
+    }
+    const valEl = $('layout-size-val');
+    if (valEl) valEl.textContent = sel ? sel.size : '—';
   }
-  function startCapture(action, btn) {
-    capturingAction = action; capturingBtn = btn;
-    Input.setCapture(true);
-    btn.classList.add('capturing');
-    btn.textContent = 'нажми…';
+  function selectLayoutKey(key) {
+    selectedKey = key;
+    for (const k in layEls) layEls[k].classList.toggle('selected', k === key);
+    layoutRender();
   }
-  function stopCapture() {
-    capturingAction = null; capturingBtn = null;
-    Input.setCapture(false);
-    buildKeyRows();
-  }
-  function onCaptureKey(e) {
-    if (!capturingAction) return;
-    e.preventDefault(); e.stopPropagation();
-    if (e.key === 'Escape') { stopCapture(); return; }
-    Input.setKey(capturingAction, e.key);
-    if (!save.settings.bindings) save.settings.bindings = {};
-    save.settings.bindings = Input.getBindings();
+  function layoutCommit() {
+    if (!editingLayout) return;
+    Input.setLayout(editingLayout);
+    save.settings.touchLayout = Input.getLayout();
     persist();
-    stopCapture();
+  }
+  function layoutBuild() {
+    const area = $('layout-area');
+    if (!area) return;
+    area.innerHTML = '';
+    layEls = {};
+    for (const m of LAYOUT_META) {
+      const el = document.createElement(m.key === 'joy' ? 'div' : 'button');
+      el.className = 'lay-el ' + (m.key === 'joy' ? 'lay-joy' : 'lay-btn');
+      el.dataset.key = m.key;
+      el.setAttribute('aria-label', m.name);
+      el.innerHTML = m.key === 'joy' ? '<div class="lay-joy-knob"></div>' : (LAYOUT_ICONS[m.key] || '');
+      area.appendChild(el);
+      layEls[m.key] = el;
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        selectLayoutKey(m.key);
+        const rect = area.getBoundingClientRect();
+        const item = editingLayout[m.key];
+        const r = layoutRect(item, rect.width, rect.height);
+        const offX = e.clientX - rect.left - (r.left + r.size / 2);
+        const offY = e.clientY - rect.top - (r.top + r.size / 2);
+        el.classList.add('dragging');
+        if (el.setPointerCapture) { try { el.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
+        const mv = ev => {
+          ev.preventDefault();
+          const cx = ev.clientX - rect.left - offX;
+          const cy = ev.clientY - rect.top - offY;
+          layoutFromCenter(item, cx, cy, rect.width, rect.height);
+          layoutRender();
+          layoutCommit();
+        };
+        const up = () => {
+          el.classList.remove('dragging');
+          window.removeEventListener('pointermove', mv);
+          window.removeEventListener('pointerup', up);
+          window.removeEventListener('pointercancel', up);
+        };
+        window.addEventListener('pointermove', mv);
+        window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', up);
+      });
+    }
+    layoutRender();
+  }
+  function openLayoutEditor() {
+    editingLayout = Input.getLayout();
+    selectedKey = null;
+    showScreen('scr-touch-layout');
+    layoutBuild();
   }
 
+  /* ---------------- settings ---------------- */
   function applySettings() {
     AudioMan.setVolumes(save.settings.sfx / 100, save.settings.music / 100);
     Input.setSensitivity(save.settings.sens / 100);
-    Input.setBindings(save.settings.bindings || null);
+    Input.setLayout(save.settings.touchLayout || null);
     const s1 = $('set-sfx'), s2 = $('set-music'), s3 = $('set-sens');
     if (s1) s1.value = save.settings.sfx;
     if (s2) s2.value = save.settings.music;
@@ -255,7 +304,6 @@ const UI = (() => {
     const tSel = $('set-touch');
     if (tSel) tSel.value = save.settings.touch || 'auto';
     touchMode = computeTouchMode();
-    buildKeyRows();
   }
 
   /* ---------------- collection ---------------- */
@@ -302,14 +350,35 @@ const UI = (() => {
     $('btn-continue').addEventListener('click', () => { AudioMan.play('click'); const n = nextLevel(); if (n >= 0) startLevel(n); });
     $('btn-worlds').addEventListener('click', () => { AudioMan.play('click'); openWorlds(); showScreen('scr-worlds'); });
     $('btn-collection').addEventListener('click', () => { AudioMan.play('click'); openCollection(); });
-    $('btn-settings').addEventListener('click', () => { AudioMan.play('click'); buildKeyRows(); showScreen('scr-settings'); });
-
-    window.addEventListener('keydown', onCaptureKey, true);
-    const keysReset = $('btn-keys-reset');
-    if (keysReset) keysReset.addEventListener('click', () => {
+    $('btn-settings').addEventListener('click', () => { AudioMan.play('click'); showScreen('scr-settings'); });
+    const btnControls = $('btn-controls');
+    if (btnControls) btnControls.addEventListener('click', () => { AudioMan.play('click'); openLayoutEditor(); });
+    const laySize = $('layout-size');
+    if (laySize) laySize.addEventListener('input', () => {
+      if (!selectedKey || !editingLayout) return;
+      const area = $('layout-area');
+      const W = area.clientWidth, H = area.clientHeight;
+      const item = editingLayout[selectedKey];
+      const r = layoutRect(item, W, H);
+      const cx = r.left + r.size / 2, cy = r.top + r.size / 2;
+      item.size = Math.max(36, Math.min(170, +laySize.value));
+      layoutFromCenter(item, cx, cy, W, H);
+      layoutRender();
+      layoutCommit();
+    });
+    const layReset = $('layout-reset');
+    if (layReset) layReset.addEventListener('click', () => {
       AudioMan.play('click');
-      save.settings.bindings = null; persist();
-      Input.setBindings(null); buildKeyRows();
+      editingLayout = JSON.parse(JSON.stringify(Input.DEFAULT_LAYOUT));
+      selectedKey = null;
+      layoutCommit();
+      layoutBuild();
+    });
+    const layDone = $('layout-done');
+    if (layDone) layDone.addEventListener('click', () => { AudioMan.play('click'); layoutCommit(); showScreen('scr-settings'); });
+    window.addEventListener('resize', () => {
+      const scr = $('scr-touch-layout');
+      if (scr && scr.classList.contains('active')) layoutRender();
     });
 
     for (const b of document.querySelectorAll('.btn.back, [data-back]')) {

@@ -55,12 +55,24 @@
           <option value="off">выключено</option>
         </select>
       </div>
-      <div class="keys-block">
-        <div class="keys-title">управление · нажми, чтобы переназначить</div>
-        <div class="keys-grid" id="keys-grid"></div>
-        <button class="btn small" id="btn-keys-reset">сбросить клавиши</button>
-      </div>
+      <div class="set-row"><button class="btn" id="btn-controls">расположение кнопок</button></div>
       <div class="set-row"><button class="btn" id="btn-reset">сбросить прогресс</button></div>
+    </div>
+  </div>
+
+  <!-- Редактор расположения кнопок -->
+  <div class="screen" id="scr-touch-layout">
+    <div class="screen-head"><button class="btn back" data-back="scr-settings" aria-label="назад"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button><span>кнопки управления</span></div>
+    <div class="layout-area" id="layout-area"></div>
+    <div class="layout-toolbar">
+      <div class="layout-hint">перетаскивай кнопки · выбери кнопку и меняй размер</div>
+      <div class="layout-size-row">
+        <span id="layout-sel-name">выбери кнопку</span>
+        <input type="range" id="layout-size" min="36" max="170" value="56" disabled>
+        <span id="layout-size-val">—</span>
+        <button class="btn tiny" id="layout-reset">сброс</button>
+        <button class="btn tiny primary" id="layout-done">готово</button>
+      </div>
     </div>
   </div>
 
@@ -122,6 +134,7 @@
       <div class="joy-knob" id="t-knob"></div>
     </div>
     <button class="touch-btn" id="t-jump" aria-label="прыжок"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 15L12 8.5 18.5 15"/></svg></button>
+    <div class="touch-extra" id="touch-extra"></div>
   </div>
 
   <!-- HUD -->
